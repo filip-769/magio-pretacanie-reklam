@@ -1,17 +1,23 @@
+import { copyFile, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { downloadTools, run } from "./build/tools.ts";
 
-Deno.chdir(new URL(".", import.meta.url));
+process.chdir(import.meta.dir);
 
 const sdk = `${homedir()}/Android/Sdk`;
 const androidJar = `${sdk}/platforms/android-35/android.jar`;
 const d8 = `${sdk}/build-tools/35.0.0/d8`;
 const apktool = ["-Xmx3g", "-XX:ActiveProcessorCount=2", "-jar", "java_tools/apktool.jar"];
 
+// A separate package name lets the app be installed next to the official one.
+const originalPackage = "com.telekom.magiogo";
+const newPackage = "com.telekom.magiogo.pretacanie";
+const appLabel = "Magio TV (pretáčanie)";
+
 await downloadTools();
 try {
-    await Deno.mkdir(".build/classes", { recursive: true });
-    await Deno.mkdir(".build/dex", { recursive: true });
+    await mkdir(".build/classes", { recursive: true });
+    await mkdir(".build/dex", { recursive: true });
 
     await run("java", [
         "-jar",
@@ -24,10 +30,19 @@ try {
         "-clean-meta",
     ]);
     await run("java", [...apktool, "d", "--jobs", "2", "-f", ".build/merged.apk", "-o", ".build/decoded"]);
-    await Deno.writeTextFile(
-        ".build/decoded/smali_classes2/com/telekom/tv/player/CustomWebView$onCreateStbPlayerActivity$1.smali",
-        await Deno.readTextFile("build/webview.smali"),
-        { append: true, create: false },
+    const webViewSmali =
+        ".build/decoded/smali_classes2/com/telekom/tv/player/CustomWebView$onCreateStbPlayerActivity$1.smali";
+    await writeFile(webViewSmali, await readFile(webViewSmali, "utf8") + await readFile("build/webview.smali", "utf8"));
+
+    const manifestPath = ".build/decoded/AndroidManifest.xml";
+    const manifest = await readFile(manifestPath, "utf8");
+    const labelPattern = /(<application\b[^>]*\bandroid:label=")[^"]*/;
+    if (!manifest.includes(`package="${originalPackage}"`) || !labelPattern.test(manifest)) {
+        throw new Error("Unexpected AndroidManifest.xml");
+    }
+    await writeFile(
+        manifestPath,
+        manifest.replaceAll(originalPackage, newPackage).replace(labelPattern, `$1${appLabel}`),
     );
 
     await run("javac", [
@@ -49,7 +64,7 @@ try {
         ".build/classes/com/telekom/magiogo/AdMetadataResponseInterceptor.class",
     ]);
     await run("java", [...apktool, "b", "--jobs", "2", ".build/decoded", "-o", ".build/unsigned.apk"]);
-    await Deno.rename(".build/dex/classes.dex", ".build/dex/classes3.dex");
+    await rename(".build/dex/classes.dex", ".build/dex/classes3.dex");
     await run("jar", [
         "--update",
         "--file",
@@ -67,8 +82,8 @@ try {
         "--out",
         ".build/signed",
     ]);
-    await Deno.copyFile(".build/signed/unsigned-aligned-debugSigned.apk", "output.apk");
+    await copyFile(".build/signed/unsigned-aligned-debugSigned.apk", "output.apk");
     console.log("Built output.apk");
 } finally {
-    await Deno.remove(".build", { recursive: true });
+    await rm(".build", { recursive: true });
 }
