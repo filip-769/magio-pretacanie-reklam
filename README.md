@@ -5,7 +5,7 @@ Telekom na vybraných staniciach obmedzuje pretáčanie reklám v službe Magio 
 ## Potrebné zariadenia a programy
 
 - Android TV/Google TV televízor alebo box.
-- Počítač s [Deno 2](https://deno.com/).
+- Počítač s [Bun](https://bun.com/).
 - JDK s príkazmi `java`, `javac` a `jar` dostupnými v `PATH`.
 - Android SDK v priečinku `~/Android/Sdk` s platformou Android 35 a Build Tools 35.0.0.
 - ADB na pripojenie k televízoru a inštaláciu APK.
@@ -14,7 +14,7 @@ Telekom na vybraných staniciach obmedzuje pretáčanie reklám v službe Magio 
 
 - Úprava bola testovaná s aplikáciou **Magio TV 3.7.6**. Iné verzie môžu vyžadovať zmeny.
 - Na vytvorenie APK potrebujete balík `.apkm` pre **Magio TV**.
-- Vytvorené APK je podpísané vlastným podpisovým certifikátom. Ak máte v televízore nainštalovanú oficiálnu aplikáciu Magio TV, pred inštaláciou ju odinštalujte.
+- Vytvorené APK je podpísané vlastným podpisovým certifikátom.
 
 ## Vytvorenie APK
 
@@ -23,7 +23,7 @@ Z [APKMirror](https://www.apkmirror.com/uploads/?appcategory=magio-go-android-tv
 V priečinku projektu spustite:
 
 ```sh
-deno run -A build.ts
+bun build.ts
 ```
 
 Skript stiahne potrebné Java nástroje a vytvorí upravenú aplikáciu. Výsledné APK sa uloží ako `output.apk`.
@@ -44,13 +44,7 @@ Skript stiahne potrebné Java nástroje a vytvorí upravenú aplikáciu. Výsled
 
 ## Inštalácia upravenej aplikácie
 
-Ak je v televízore nainštalovaná oficiálna aplikácia Magio TV, odinštalujte ju:
-
-```sh
-adb uninstall com.telekom.magiogo
-```
-
-Potom nainštalujte vytvorené APK:
+Upravená aplikácia sa nainštaluje ako samostatná aplikácia **Magio TV (pretáčanie)**, takže oficiálnu aplikáciu netreba odinštalovať. Nainštalujte vytvorené APK:
 
 ```sh
 adb install output.apk
